@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UKK Cloud & Database Cheatsheet</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">UKK Cloud Computing & Database</p>
+      <h1>E-commerce SQL dan Proxmox</h1>
+    </div>
+    <nav class="quick-nav" aria-label="Navigasi cepat">
+      <a href="#sql">SQL</a>
+      <a href="#glosarium">Glosarium</a>
+      <a href="#cloud">Cloud</a>
+      <a href="#perbandingan">Perbandingan</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="workspace" id="sql" aria-labelledby="sql-title">
+      <aside class="control-panel">
+        <div>
+          <p class="section-kicker">Database</p>
+          <h2 id="sql-title">29 bagian query</h2>
+          <p class="summary">Materi ini menjelaskan file <strong>hanif_naufal_sani_lsp_ecommerce.sql</strong> satu per satu, dari membuat database sampai backup dan restore.</p>
+        </div>
+
+        <label class="search-box">
+          <span>Cari materi</span>
+          <input id="searchInput" type="search" placeholder="varchar, join, trigger, proxmox..." autocomplete="off">
+        </label>
+
+        <div class="segmented" aria-label="Filter topik">
+          <button class="filter active" data-filter="all" type="button">Semua</button>
+          <button class="filter" data-filter="ddl" type="button">Struktur</button>
+          <button class="filter" data-filter="dml" type="button">Data</button>
+          <button class="filter" data-filter="select" type="button">SELECT</button>
+          <button class="filter" data-filter="program" type="button">Program DB</button>
+          <button class="filter" data-filter="admin" type="button">Admin</button>
+        </div>
+
+        <div class="schema-visual" aria-label="Relasi tabel database e-commerce">
+          <div class="schema-table users">pengguna</div>
+          <div class="schema-table orders">pesanan</div>
+          <div class="schema-table items">pesanan_item</div>
+          <div class="schema-table products">produk</div>
+          <div class="schema-table categories">kategori</div>
+        </div>
+      </aside>
+
+      <div class="cards" id="queryCards">
+        <article class="query-card" data-topic="ddl">
+          <div class="card-head"><span class="number">01</span><h3>Membuat database aktif</h3></div>
+          <pre><code>DROP DATABASE IF EXISTS db_ecommerce_A_26;
+CREATE DATABASE db_ecommerce_A_26;
+USE db_ecommerce_A_26;</code></pre>
+          <p><strong>Tujuan:</strong> menyiapkan database baru bernama <code>db_ecommerce_A_26</code>. <code>DROP DATABASE IF EXISTS</code> menghapus database lama jika sudah ada, <code>CREATE DATABASE</code> membuat database, lalu <code>USE</code> memilih database tersebut sebagai tempat query berikutnya dijalankan.</p>
+          <p><strong>Catatan UKK:</strong> query ini membuat praktik bersih dari awal. Hati-hati karena <code>DROP DATABASE</code> menghapus seluruh tabel dan data di database lama.</p>
+        </article>
+
+        <article class="query-card" data-topic="ddl">
+          <div class="card-head"><span class="number">02</span><h3>Membuat tabel inti e-commerce</h3></div>
+          <pre><code>CREATE TABLE pengguna (...);
+CREATE TABLE kategori (...);
+CREATE TABLE produk (...);
+CREATE TABLE pesanan (...);
+CREATE TABLE pesanan_item (...);</code></pre>
+          <p><strong>Tujuan:</strong> membangun struktur database toko online: user, kategori, produk, pesanan, dan detail item pesanan. Bagian ini adalah DDL, yaitu perintah untuk mendefinisikan struktur database.</p>
+          <p><strong>Istilah penting:</strong> <code>VARCHAR(50)</code> adalah tipe data teks dengan panjang maksimal 50 karakter. <code>INT</code> menyimpan bilangan bulat, <code>DECIMAL(10,2)</code> menyimpan angka uang dengan 2 digit desimal, <code>ENUM</code> membatasi nilai yang boleh dipilih, <code>PRIMARY KEY</code> menjadi identitas unik, dan <code>FOREIGN KEY</code> menghubungkan tabel.</p>
+          <p><strong>Relasi:</strong> <code>produk</code> punya kategori, <code>pesanan</code> punya pengguna, dan <code>pesanan_item</code> menghubungkan pesanan dengan produk yang dibeli.</p>
+        </article>
+
+        <article class="query-card" data-topic="dml">
+          <div class="card-head"><span class="number">03</span><h3>Memasukkan data contoh</h3></div>
+          <pre><code>INSERT INTO pengguna (...) VALUES (...);
+INSERT INTO kategori (...) VALUES (...);
+INSERT INTO produk (...) VALUES (...);
+INSERT INTO pesanan (...) VALUES (...);
+INSERT INTO pesanan_item (...) VALUES (...);</code></pre>
+          <p><strong>Tujuan:</strong> mengisi database dengan data dummy agar query laporan bisa diuji. Ada 20 pengguna, 4 kategori, 40 produk furniture, 50 pesanan, dan 50 item pesanan.</p>
+          <p><strong>Konsep:</strong> <code>INSERT INTO</code> menambahkan baris baru. Jika kolom <code>AUTO_INCREMENT</code> tidak diisi, MySQL membuat ID otomatis. Data <code>pesanan_item</code> memakai ID pesanan dan ID produk, sehingga harus sesuai dengan data yang sudah ada.</p>
+        </article>
+
+        <article class="query-card" data-topic="select">
+          <div class="card-head"><span class="number">04</span><h3>Menampilkan semua produk</h3></div>
+          <pre><code>SELECT produk_id AS ID, nama_produk AS Nama, deskripsi_produk AS Deskripsi,
+       harga AS Harga, stok AS Stok, gambar_produk AS Gambar,
+       produk_kategori_id AS `Kat ID`
+FROM produk;</code></pre>
+          <p><strong>Tujuan:</strong> mengambil semua data produk dari tabel <code>produk</code>. <code>AS</code> memberi nama alias agar judul kolom hasil query lebih mudah dibaca.</p>
+          <p><strong>Detail:</strong> backtick pada <code>`Kat ID`</code> dipakai karena alias mengandung spasi. Tanpa backtick, MySQL bisa menganggapnya sebagai dua token terpisah.</p>
+        </article>
+
+        <article class="query-card" data-topic="select">
+          <div class="card-head"><span class="number">05</span><h3>Produk dengan harga di atas 3 juta</h3></div>
+          <pre><code>SELECT produk_id AS ID, nama_produk AS Nama, harga AS Harga, stok AS Stok
+FROM produk
+WHERE harga &gt; 3000000;</code></pre>
+          <p><strong>Tujuan:</strong> memfilter produk mahal. <code>WHERE</code> adalah syarat baris yang boleh tampil, sedangkan <code>&gt;</code> berarti lebih besar dari.</p>
+          <p><strong>Hasil yang diharapkan:</strong> hanya produk dengan <code>harga</code> lebih dari 3.000.000 yang muncul, misalnya sofa bed, kitchen set, kasur, atau lemari pakaian.</p>
+        </article>
+
+        <article class="query-card" data-topic="select">
+          <div class="card-head"><span class="number">06</span><h3>JOIN produk dan kategori Ruang Tamu</h3></div>
+          <pre><code>SELECT produk.produk_id AS ID, produk.nama_produk AS `Nama Produk`,
+       kategori.nama_kategori AS Kategori
+FROM produk
+JOIN kategori ON produk.produk_kategori_id = kategori.kategori_id
+WHERE kategori.nama_kategori = 'Ruang Tamu';</code></pre>
+          <p><strong>Tujuan:</strong> menampilkan produk yang kategorinya Ruang Tamu. <code>JOIN</code> menggabungkan baris dari dua tabel berdasarkan relasi foreign key.</p>
+          <p><strong>Alur logika:</strong> MySQL mencocokkan <code>produk.produk_kategori_id</code> dengan <code>kategori.kategori_id</code>, lalu mengambil hanya kategori bernama <code>Ruang Tamu</code>.</p>
+        </article>
+
+        <article class="query-card" data-topic="select">
+          <div class="card-head"><span class="number">07</span><h3>Mengurutkan produk dari harga tertinggi</h3></div>
+          <pre><code>SELECT produk_id AS ID, nama_produk AS `Nama Produk`, harga AS Harga, stok AS Stok
+FROM produk
+ORDER BY harga DESC;</code></pre>
+          <p><strong>Tujuan:</strong> membuat daftar produk termahal sampai termurah. <code>ORDER BY</code> mengurutkan hasil, dan <code>DESC</code> berarti descending atau menurun.</p>
+          <p><strong>Manfaat:</strong> cocok untuk laporan inventori, analisis produk premium, atau tampilan katalog berdasarkan harga tertinggi.</p>
+        </article>
+
+        <article class="query-card" data-topic="select">
+          <div class="card-head"><span class="number">08</span><h3>Menghitung jumlah produk</h3></div>
+          <pre><code>SELECT COUNT(*) AS jumlah_produk
+FROM produk;</code></pre>
+          <p><strong>Tujuan:</strong> menghitung total baris produk. <code>COUNT(*)</code> menghitung semua baris, termasuk baris yang memiliki nilai kosong pada sebagian kolom.</p>
+          <p><strong>Hasil:</strong> dari data contoh, jumlah produk adalah 40.</p>
+        </article>
+
+        <article class="query-card" data-topic="select">
+          <div class="card-head"><span class="number">09</span><h3>Total pendapatan dari pesanan lunas</h3></div>
+          <pre><code>SELECT SUM(total_tagihan) AS total_pendapatan
+FROM pesanan
+WHERE status_pesanan = 'Lunas';</code></pre>
+          <p><strong>Tujuan:</strong> menjumlahkan tagihan yang sudah lunas. <code>SUM</code> adalah fungsi agregat untuk menjumlahkan angka.</p>
+          <p><strong>Alasan filter:</strong> pesanan <code>Menunggu Bayar</code> belum dianggap pendapatan, sehingga tidak ikut dihitung.</p>
+        </article>
+
+        <article class="query-card" data-topic="select">
+          <div class="card-head"><span class="number">10</span><h3>Rata-rata harga produk</h3></div>
+          <pre><code>SELECT AVG(harga) AS rata_rata_harga
+FROM produk;</code></pre>
+          <p><strong>Tujuan:</strong> mencari harga rata-rata seluruh produk. <code>AVG</code> menghitung nilai rata-rata dari kolom numerik.</p>
+          <p><strong>Manfaat:</strong> bisa dipakai untuk mengetahui posisi harga toko secara umum atau membandingkan produk di bawah dan di atas rata-rata.</p>
+        </article>
+
+        <article class="query-card" data-topic="select">
+          <div class="card-head"><span class="number">11</span><h3>Jumlah produk per kategori</h3></div>
+          <pre><code>SELECT kategori.nama_kategori, COUNT(produk.produk_id) AS jumlah_produk
+FROM kategori
+JOIN produk ON produk.produk_kategori_id = kategori.kategori_id
+GROUP BY kategori.kategori_id, kategori.nama_kategori;</code></pre>
+          <p><strong>Tujuan:</strong> menghitung jumlah produk untuk setiap kategori. <code>GROUP BY</code> mengelompokkan baris sebelum fungsi <code>COUNT</code> dijalankan.</p>
+          <p><strong>Kenapa memakai JOIN:</strong> nama kategori ada di tabel <code>kategori</code>, sedangkan produk ada di tabel <code>produk</code>.</p>
+        </article>
+
+        <article class="query-card" data-topic="select">
+          <div class="card-head"><span class="number">12</span><h3>Daftar pesanan beserta nama pengguna</h3></div>
+          <pre><code>SELECT pesanan.pesanan_id, pengguna.nama, pesanan.total_tagihan,
+       pesanan.status_pesanan
+FROM pesanan
+JOIN pengguna ON pesanan.pesanan_pengguna_id = pengguna.pengguna_id
+ORDER BY pengguna.nama, pesanan.pesanan_id;</code></pre>
+          <p><strong>Tujuan:</strong> menampilkan pesanan dengan nama pelanggan atau user. Ini membuat laporan lebih manusiawi daripada hanya menampilkan ID pengguna.</p>
+          <p><strong>Urutan:</strong> hasil diurutkan berdasarkan nama pengguna, lalu ID pesanan, sehingga transaksi tiap pengguna mudah dibaca.</p>
+        </article>
+
+        <article class="query-card" data-topic="select">
+          <div class="card-head"><span class="number">13</span><h3>Status pesanan unik</h3></div>
+          <pre><code>SELECT DISTINCT status_pesanan
+FROM pesanan;</code></pre>
+          <p><strong>Tujuan:</strong> melihat nilai status yang tersedia di data pesanan. <code>DISTINCT</code> menghapus duplikasi pada hasil query.</p>
+          <p><strong>Hasil:</strong> berdasarkan data, status yang muncul adalah <code>Lunas</code> dan <code>Menunggu Bayar</code>.</p>
+        </article>
+
+        <article class="query-card" data-topic="select">
+          <div class="card-head"><span class="number">14</span><h3>ID pengguna yang pernah memesan</h3></div>
+          <pre><code>SELECT DISTINCT pesanan_pengguna_id
+FROM pesanan;</code></pre>
+          <p><strong>Tujuan:</strong> melihat user mana saja yang memiliki pesanan. Query ini menampilkan ID pengguna unik dari tabel <code>pesanan</code>.</p>
+          <p><strong>Catatan:</strong> karena hanya menampilkan ID, laporan ini lebih teknis. Jika ingin nama pengguna, gabungkan dengan tabel <code>pengguna</code> memakai <code>JOIN</code>.</p>
+        </article>
+
+        <article class="query-card" data-topic="select">
+          <div class="card-head"><span class="number">15</span><h3>Kategori dengan produk lebih dari 5</h3></div>
+          <pre><code>SELECT kategori.nama_kategori AS Kategori,
+       COUNT(produk.produk_id) AS `Jumlah Produk`
+FROM kategori
+JOIN produk ON produk.produk_kategori_id = kategori.kategori_id
+GROUP BY kategori.kategori_id, kategori.nama_kategori
+HAVING COUNT(produk.produk_id) &gt; 5;</code></pre>
+          <p><strong>Tujuan:</strong> mencari kategori yang punya banyak produk. <code>HAVING</code> dipakai untuk memfilter hasil setelah <code>GROUP BY</code>.</p>
+          <p><strong>Bedanya WHERE dan HAVING:</strong> <code>WHERE</code> memfilter baris sebelum dikelompokkan, sedangkan <code>HAVING</code> memfilter hasil agregasi seperti <code>COUNT</code>.</p>
+        </article>
+
+        <article class="query-card" data-topic="select">
+          <div class="card-head"><span class="number">16</span><h3>Pengguna dengan pesanan lebih dari 2</h3></div>
+          <pre><code>SELECT pesanan_pengguna_id, COUNT(*) AS jumlah_pesanan
+FROM pesanan
+GROUP BY pesanan_pengguna_id
+HAVING COUNT(*) &gt; 2;</code></pre>
+          <p><strong>Tujuan:</strong> menemukan pengguna yang sering bertransaksi. Setiap pesanan dikelompokkan berdasarkan <code>pesanan_pengguna_id</code>.</p>
+          <p><strong>Manfaat bisnis:</strong> hasil ini dapat menjadi dasar analisis pelanggan aktif atau kandidat promosi loyal customer.</p>
+        </article>
+
+        <article class="query-card" data-topic="select">
+          <div class="card-head"><span class="number">17</span><h3>Pengguna dengan total belanja di atas 5 juta</h3></div>
+          <pre><code>SELECT pesanan_pengguna_id, SUM(total_tagihan) AS total_belanja
+FROM pesanan
+GROUP BY pesanan_pengguna_id
+HAVING SUM(total_tagihan) &gt; 5000000;</code></pre>
+          <p><strong>Tujuan:</strong> menjumlahkan belanja tiap pengguna, lalu menampilkan yang totalnya besar. <code>SUM(total_tagihan)</code> menghitung nominal belanja per user.</p>
+          <p><strong>Catatan:</strong> query asli menjumlahkan semua status pesanan. Jika hanya ingin pembayaran berhasil, tambahkan <code>WHERE status_pesanan = 'Lunas'</code> sebelum <code>GROUP BY</code>.</p>
+        </article>
+
+        <article class="query-card" data-topic="select">
+          <div class="card-head"><span class="number">18</span><h3>Produk yang belum pernah terjual</h3></div>
+          <pre><code>SELECT produk.nama_produk
+FROM produk
+LEFT JOIN pesanan_item ON produk.produk_id = pesanan_item.pesanan_item_produk_id
+WHERE pesanan_item.pesanan_item_produk_id IS NULL;</code></pre>
+          <p><strong>Tujuan:</strong> mencari produk yang belum ada di tabel detail pesanan. <code>LEFT JOIN</code> tetap menampilkan semua produk meski tidak punya pasangan di <code>pesanan_item</code>.</p>
+          <p><strong>Kunci logika:</strong> jika kolom dari tabel kanan bernilai <code>NULL</code>, berarti produk tersebut belum pernah masuk transaksi.</p>
+        </article>
+
+        <article class="query-card" data-topic="select">
+          <div class="card-head"><span class="number">19</span><h3>5 produk paling laku</h3></div>
+          <pre><code>SELECT produk.nama_produk, SUM(pesanan_item.jml_item) AS total_terjual
+FROM produk
+JOIN pesanan_item ON produk.produk_id = pesanan_item.pesanan_item_produk_id
+GROUP BY produk.produk_id, produk.nama_produk
+ORDER BY total_terjual DESC
+LIMIT 5;</code></pre>
+          <p><strong>Tujuan:</strong> membuat ranking produk berdasarkan jumlah item terjual. <code>LIMIT 5</code> membatasi hasil hanya lima baris teratas.</p>
+          <p><strong>Catatan:</strong> karena data contoh kebanyakan <code>jml_item = 1</code>, produk yang muncul bisa dipengaruhi oleh frekuensi kemunculan pada <code>pesanan_item</code>.</p>
+        </article>
+
+        <article class="query-card" data-topic="select">
+          <div class="card-head"><span class="number">20</span><h3>Jumlah pesanan per status</h3></div>
+          <pre><code>SELECT status_pesanan, COUNT(*) AS jumlah
+FROM pesanan
+GROUP BY status_pesanan;</code></pre>
+          <p><strong>Tujuan:</strong> menghitung berapa pesanan yang <code>Lunas</code> dan berapa yang <code>Menunggu Bayar</code>.</p>
+          <p><strong>Manfaat:</strong> cocok untuk dashboard admin agar tahu kondisi pembayaran secara cepat.</p>
+        </article>
+
+        <article class="query-card" data-topic="program">
+          <div class="card-head"><span class="number">21</span><h3>Stored procedure tampil produk</h3></div>
+          <pre><code>CREATE PROCEDURE sp_tampil_produk()
+BEGIN
+  SELECT nama_produk, harga, stok
+  FROM produk;
+END;
+
+CALL sp_tampil_produk();</code></pre>
+          <p><strong>Tujuan:</strong> membuat prosedur tersimpan bernama <code>sp_tampil_produk</code>. Stored procedure adalah kumpulan perintah SQL yang disimpan di database dan bisa dipanggil ulang.</p>
+          <p><strong>DELIMITER:</strong> di MySQL, <code>DELIMITER //</code> dipakai agar tanda titik koma di dalam blok procedure tidak dianggap sebagai akhir perintah utama.</p>
+        </article>
+
+        <article class="query-card" data-topic="program">
+          <div class="card-head"><span class="number">22</span><h3>Function status stok</h3></div>
+          <pre><code>CREATE FUNCTION fn_status_stok(jumlah_stok INT)
+RETURNS VARCHAR(20)
+DETERMINISTIC
+BEGIN
+  IF jumlah_stok &lt; 5 THEN RETURN 'Order';
+  ELSEIF jumlah_stok BETWEEN 5 AND 10 THEN RETURN 'Cukup';
+  ELSE RETURN 'Aman';
+  END IF;
+END;</code></pre>
+          <p><strong>Tujuan:</strong> memberi label stok berdasarkan jumlah. Jika stok kurang dari 5 maka <code>Order</code>, 5 sampai 10 <code>Cukup</code>, dan di atas 10 <code>Aman</code>.</p>
+          <p><strong>Konsep:</strong> function mengembalikan nilai, berbeda dengan procedure yang biasanya menjalankan aksi atau menampilkan hasil. <code>RETURNS VARCHAR(20)</code> berarti hasil function berupa teks maksimal 20 karakter.</p>
+        </article>
+
+        <article class="query-card" data-topic="program">
+          <div class="card-head"><span class="number">23</span><h3>Trigger mengurangi stok</h3></div>
+          <pre><code>CREATE TRIGGER trg_kurangi_stok
+AFTER INSERT ON pesanan_item
+FOR EACH ROW
+BEGIN
+  UPDATE produk
+  SET stok = stok - NEW.jml_item
+  WHERE produk_id = NEW.pesanan_item_produk_id;
+END;</code></pre>
+          <p><strong>Tujuan:</strong> otomatis mengurangi stok produk setelah item pesanan baru ditambahkan. <code>NEW</code> berisi nilai baris baru yang masuk ke tabel <code>pesanan_item</code>.</p>
+          <p><strong>Manfaat:</strong> aplikasi tidak perlu menjalankan update stok secara manual setiap kali transaksi terjadi.</p>
+        </article>
+
+        <article class="query-card" data-topic="program">
+          <div class="card-head"><span class="number">24</span><h3>Trigger menghitung total tagihan</h3></div>
+          <pre><code>CREATE TRIGGER trg_total_tagihan
+AFTER INSERT ON pesanan_item
+FOR EACH ROW
+BEGIN
+  UPDATE pesanan
+  SET total_tagihan = total_tagihan + (NEW.harga * NEW.jml_item)
+  WHERE pesanan_id = NEW.pesanan_item_pesanan_id;
+END;</code></pre>
+          <p><strong>Tujuan:</strong> otomatis menambahkan nilai item ke total tagihan pesanan. Rumusnya adalah <code>harga x jumlah item</code>.</p>
+          <p><strong>Catatan:</strong> trigger ini bekerja setelah insert detail pesanan. Jika ada update atau delete item, perlu trigger tambahan agar total tetap akurat.</p>
+        </article>
+
+        <article class="query-card" data-topic="program">
+          <div class="card-head"><span class="number">25</span><h3>Procedure transaksi pembelian</h3></div>
+          <pre><code>CREATE PROCEDURE sp_transaksi_pembelian(
+  IN p_produk_id INT,
+  IN p_jml_item INT,
+  IN p_pengguna_id INT
+)
+BEGIN
+  START TRANSACTION;
+  SELECT stok, harga INTO v_stok, v_harga
+  FROM produk
+  WHERE produk_id = p_produk_id
+  FOR UPDATE;
+  ...
+  COMMIT;
+END;</code></pre>
+          <p><strong>Tujuan:</strong> memproses pembelian secara aman: cek stok, buat pesanan, masukkan item, lalu commit jika berhasil. Jika stok kurang, transaksi dibatalkan dengan <code>ROLLBACK</code>.</p>
+          <p><strong>Konsep penting:</strong> <code>START TRANSACTION</code> memulai transaksi, <code>FOR UPDATE</code> mengunci baris produk agar stok tidak bentrok, <code>LAST_INSERT_ID()</code> mengambil ID pesanan baru, <code>COMMIT</code> menyimpan perubahan, dan <code>ROLLBACK</code> membatalkan perubahan.</p>
+          <p><strong>Pengujian:</strong> <code>CALL sp_transaksi_pembelian(1, 3, 5)</code> seharusnya berhasil jika stok cukup, sedangkan <code>CALL sp_transaksi_pembelian(1, 50, 5)</code> seharusnya gagal karena stok tidak cukup.</p>
+        </article>
+
+        <article class="query-card" data-topic="admin">
+          <div class="card-head"><span class="number">26</span><h3>Membuat akun database</h3></div>
+          <pre><code>CREATE USER IF NOT EXISTS 'admin'@'localhost' IDENTIFIED BY '123456';
+ALTER USER 'admin'@'localhost' IDENTIFIED BY '123456';
+
+CREATE USER IF NOT EXISTS 'staff'@'localhost' IDENTIFIED BY '654321';
+ALTER USER 'staff'@'localhost' IDENTIFIED BY '654321';</code></pre>
+          <p><strong>Tujuan:</strong> membuat dua akun MySQL lokal, yaitu <code>admin</code> dan <code>staff</code>. <code>IDENTIFIED BY</code> menentukan password user.</p>
+          <p><strong>Catatan keamanan:</strong> password ini cocok untuk praktik UKK, tetapi untuk server sungguhan harus memakai password kuat dan tidak ditulis langsung di dokumen publik.</p>
+        </article>
+
+        <article class="query-card" data-topic="admin">
+          <div class="card-head"><span class="number">27</span><h3>Memberikan hak akses</h3></div>
+          <pre><code>GRANT ALL PRIVILEGES ON *.* TO 'admin'@'localhost' WITH GRANT OPTION;
+GRANT SELECT, INSERT, UPDATE, DELETE ON db_ecommerce_A_26.* TO 'staff'@'localhost';
+FLUSH PRIVILEGES;</code></pre>
+          <p><strong>Tujuan:</strong> mengatur privilege. Admin diberi akses penuh ke semua database dan boleh memberikan hak akses ke user lain. Staff hanya boleh menjalankan operasi data dasar pada database e-commerce.</p>
+          <p><strong>Konsep:</strong> <code>SELECT</code> membaca data, <code>INSERT</code> menambah data, <code>UPDATE</code> mengubah data, dan <code>DELETE</code> menghapus data. <code>FLUSH PRIVILEGES</code> memastikan perubahan hak akses diterapkan.</p>
+        </article>
+
+        <article class="query-card" data-topic="admin">
+          <div class="card-head"><span class="number">28</span><h3>Backup database</h3></div>
+          <pre><code>mysqldump -u root -p db_ecommerce_A_26 &gt; bak_ecommerce.sql</code></pre>
+          <p><strong>Tujuan:</strong> mengekspor isi database menjadi file SQL bernama <code>bak_ecommerce.sql</code>. Perintah ini dijalankan di CMD atau terminal, bukan di prompt MySQL.</p>
+          <p><strong>Manfaat:</strong> backup dipakai untuk arsip, pemindahan server, atau pemulihan jika database rusak.</p>
+        </article>
+
+        <article class="query-card" data-topic="admin">
+          <div class="card-head"><span class="number">29</span><h3>Restore database</h3></div>
+          <pre><code>mysql -u root -p db_ecommerce_A_26 &lt; bak_ecommerce.sql</code></pre>
+          <p><strong>Tujuan:</strong> memasukkan kembali hasil backup ke database. Tanda <code>&lt;</code> mengarahkan isi file SQL agar dijalankan oleh perintah <code>mysql</code>.</p>
+          <p><strong>Urutan aman:</strong> pastikan database tujuan sudah ada, lalu jalankan restore. Jika file backup berisi perintah membuat database, sesuaikan dulu agar tidak salah target.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="full-band" id="glosarium" aria-labelledby="glossary-title">
+      <div class="section-heading">
+        <p class="section-kicker">Glosarium SQL</p>
+        <h2 id="glossary-title">Istilah yang sering ditanya penguji</h2>
+      </div>
+      <div class="glossary-grid">
+        <div><strong>VARCHAR</strong><span>Teks dengan batas panjang. <code>VARCHAR(50)</code> berarti maksimal 50 karakter.</span></div>
+        <div><strong>INT</strong><span>Bilangan bulat, cocok untuk ID dan jumlah.</span></div>
+        <div><strong>AUTO_INCREMENT</strong><span>ID bertambah otomatis saat baris baru dibuat.</span></div>
+        <div><strong>PRIMARY KEY</strong><span>Kolom identitas utama yang nilainya unik dan tidak boleh kosong.</span></div>
+        <div><strong>FOREIGN KEY</strong><span>Kolom penghubung ke primary key di tabel lain.</span></div>
+        <div><strong>ENUM</strong><span>Tipe data yang hanya menerima nilai dari pilihan tertentu.</span></div>
+        <div><strong>DECIMAL</strong><span>Angka presisi, cocok untuk harga karena tidak mudah terkena pembulatan floating point.</span></div>
+        <div><strong>JOIN</strong><span>Menggabungkan data dari tabel berbeda berdasarkan relasi.</span></div>
+        <div><strong>GROUP BY</strong><span>Mengelompokkan data agar bisa dihitung dengan fungsi agregat.</span></div>
+        <div><strong>HAVING</strong><span>Memfilter hasil setelah data dikelompokkan.</span></div>
+        <div><strong>TRIGGER</strong><span>Aksi otomatis yang berjalan saat event tabel terjadi, misalnya setelah insert.</span></div>
+        <div><strong>TRANSACTION</strong><span>Paket perubahan database yang harus berhasil semua atau dibatalkan semua.</span></div>
+      </div>
+    </section>
+
+    <section class="cloud-section" id="cloud" aria-labelledby="cloud-title">
+      <div class="section-heading">
+        <p class="section-kicker">Cloud Computing</p>
+        <h2 id="cloud-title">Proxmox untuk praktik UKK</h2>
+      </div>
+
+      <div class="cloud-layout">
+        <div class="stack-visual" aria-label="Ilustrasi stack virtualisasi Proxmox">
+          <div>VM Aplikasi</div>
+          <div>Container Service</div>
+          <div>Proxmox VE</div>
+          <div>Server Fisik</div>
+          <div>Storage & Network</div>
+        </div>
+
+        <div class="cloud-cards">
+          <article>
+            <h3>Apa itu Proxmox?</h3>
+            <p>Proxmox VE adalah platform virtualisasi server open-source untuk menjalankan virtual machine dan container dari satu antarmuka web. Di dalamnya ada teknologi KVM untuk VM, LXC untuk container, manajemen storage, jaringan, backup, cluster, dan firewall.</p>
+          </article>
+          <article>
+            <h3>Tujuan praktik hari ini</h3>
+            <p>Tujuan praktiknya adalah memahami bagaimana layanan cloud dibangun: menyiapkan server virtual, mengelola resource CPU/RAM/storage, memasang sistem operasi atau service, lalu memastikan database dan aplikasi bisa berjalan terpisah tetapi tetap saling terhubung.</p>
+          </article>
+          <article>
+            <h3>Kapan memakai Proxmox?</h3>
+            <p>Gunakan Proxmox saat satu server fisik perlu dibagi menjadi beberapa server virtual, saat butuh lab jaringan, saat ingin memisahkan database dan aplikasi, atau saat ingin backup dan migrasi VM lebih rapi.</p>
+          </article>
+          <article>
+            <h3>Kenapa bukan Linux biasa saja?</h3>
+            <p>Linux biasa bisa menjalankan service langsung, tetapi Proxmox memberi lapisan manajemen virtualisasi: membuat VM, snapshot, backup, bridge network, cluster, role user, dan monitoring lewat web UI. Jadi Proxmox bukan pengganti Linux, melainkan platform di atas Linux untuk mengelola banyak mesin virtual.</p>
+          </article>
+          <article>
+            <h3>Aplikasi Proxmox</h3>
+            <p>Contoh pemakaian: server sekolah untuk banyak VM praktik, cloud lokal kantor, lab jaringan Mikrotik/Linux/Windows, hosting internal aplikasi web, pemisahan database server, dan simulasi deployment sebelum masuk cloud publik.</p>
+          </article>
+          <article>
+            <h3>Aplikasi sejenis</h3>
+            <p>Platform yang mirip atau sering dibandingkan: VMware ESXi/vSphere, Microsoft Hyper-V, XCP-ng, oVirt, Oracle VM VirtualBox, dan virt-manager dengan KVM. Untuk praktik desktop, VirtualBox paling sering dipakai karena ringan dan mudah dipasang di laptop.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="full-band" id="perbandingan" aria-labelledby="compare-title">
+      <div class="section-heading">
+        <p class="section-kicker">Perbandingan</p>
+        <h2 id="compare-title">Proxmox vs VirtualBox</h2>
+      </div>
+      <div class="comparison">
+        <div class="compare-card accent-a">
+          <h3>Proxmox VE</h3>
+          <ul>
+            <li>Ditujukan untuk server atau homelab yang berjalan terus-menerus.</li>
+            <li>Dikelola lewat web UI dari browser.</li>
+            <li>Mendukung VM KVM dan container LXC.</li>
+            <li>Kuat untuk cluster, backup, storage, jaringan bridge, dan role user.</li>
+            <li>Cocok untuk simulasi cloud/private cloud.</li>
+          </ul>
+        </div>
+        <div class="compare-card accent-b">
+          <h3>VirtualBox</h3>
+          <ul>
+            <li>Ditujukan untuk virtualisasi di laptop atau komputer pribadi.</li>
+            <li>Dikelola lewat aplikasi desktop.</li>
+            <li>Fokus pada VM, bukan container server.</li>
+            <li>Cocok untuk mencoba OS, lab kecil, dan belajar instalasi.</li>
+            <li>Lebih sederhana, tetapi tidak sekuat Proxmox untuk manajemen server banyak VM.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="closing-note">Jawaban singkat saat ditanya penguji: VirtualBox cocok untuk belajar VM di laptop, sedangkan Proxmox cocok untuk membuat lingkungan server/cloud yang lebih nyata dan bisa dikelola jarak jauh.</p>
+    </section>
+  </main>
+
+  <footer>
+    <span>Sumber konsep: file SQL UKK, <a href="https://proxmox.com/en/products/proxmox-virtual-environment/overview">Proxmox VE</a>, dan <a href="https://docs.oracle.com/en/virtualization/virtualbox/">Oracle VirtualBox</a>.</span>
+    <a href="#sql">Kembali ke atas</a>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
